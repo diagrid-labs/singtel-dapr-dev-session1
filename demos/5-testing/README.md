@@ -1,9 +1,13 @@
 # 5. Testing with Testcontainers, locally and in CI
 
-A JUnit test that starts a Dapr sidecar with Testcontainers and
-`dapr-spring-boot-starter`. Docker is all it needs: no mocks, no `dapr init`.
+An integration test can run the app against a Dapr sidecar, started by Testcontainers.
+Docker is the only requirement: no mocks, no `dapr init`, no Dapr CLI. The same test runs
+on a laptop and in CI.
 
-**1. The container setup.** [`DaprTestContainersConfig.java`](../../notification/src/test/java/com/singtel/demo/notification/DaprTestContainersConfig.java):
+## How it works
+
+[`DaprTestContainersConfig.java`](../../notification/src/test/java/com/singtel/demo/notification/DaprTestContainersConfig.java)
+declares the sidecar as a Spring bean, using `dapr-spring-boot-starter`:
 
 ```java
 @Bean
@@ -21,23 +25,29 @@ public DaprContainer daprContainer() {
 }
 ```
 
-- The sidecar is a Spring bean. `@ServiceConnection` points the app's Dapr client at it, so
-  the test has no URLs or ports.
+- `@ServiceConnection` points the app's Dapr client at the container, so the test has no
+  URLs or ports.
 - Components are Java objects. An in-memory broker stands in for Kafka under the same
-  `party-pubsub` name, so the app doesn't know the difference.
-- A Kafka or RabbitMQ container can be another bean, wired in as the pub/sub component.
+  `party-pubsub` name, so the app code doesn't change.
+- A Kafka or RabbitMQ container can be added as another bean and wired in as the pub/sub
+  component.
 
-**2. The test.** [`IndividualEventTest.java`](../../notification/src/test/java/com/singtel/demo/notification/IndividualEventTest.java)
+[`IndividualEventTest.java`](../../notification/src/test/java/com/singtel/demo/notification/IndividualEventTest.java)
 publishes a TMF632 event through the sidecar and checks the controller received it.
+
+## Try it
 
 ```bash
 mvn -pl notification test
 ```
 
-`BUILD SUCCESS`. Testcontainers starts the sidecar before the test and removes it after.
+Testcontainers starts the sidecar before the test and removes it afterwards. The build ends
+with `BUILD SUCCESS`.
 
-**3. The same test in CI.** [`.github/workflows/test.yaml`](../../.github/workflows/test.yaml)
-runs it on every push:
+## In CI
+
+[`.github/workflows/test.yaml`](../../.github/workflows/test.yaml) runs the same test on
+every push:
 
 ```yaml
 - uses: actions/setup-java@v4

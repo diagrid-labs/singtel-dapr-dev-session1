@@ -92,10 +92,19 @@ sidecars, components, logs and resiliency policies.
 
 ## Demos
 
-1. [What Dapr takes off your plate](demos/1-before-and-after/README.md)
-2. [OAuth2 without writing OAuth code](demos/2-oauth2/README.md)
-3. [Resiliency in YAML](demos/3-resiliency/README.md)
-4. [Swap Redis for Kafka, same code](demos/4-pubsub-kafka/README.md)
-5. [Testing with Testcontainers, locally and in CI](demos/5-testing/README.md)
-6. [Tracing without tracing code](demos/6-tracing/README.md)
-7. [What the sidecar costs](demos/7-sidecar-cost/README.md)
+Each demo explains one part of Dapr and how to try it.
+
+1. [What Dapr takes off your plate](demos/1-before-and-after/README.md): the integration
+   code a service no longer needs.
+2. [OAuth2 without writing OAuth code](demos/2-oauth2/README.md): the sidecar gets and
+   adds the gateway token.
+3. [Resiliency in YAML](demos/3-resiliency/README.md): retries, timeouts and a circuit
+   breaker without Resilience4j.
+4. [Swap Redis for Kafka, same code](demos/4-pubsub-kafka/README.md): the broker is a
+   YAML file.
+5. [Testing with Testcontainers, locally and in CI](demos/5-testing/README.md): an
+   integration test that only needs Docker.
+6. [Tracing without tracing code](demos/6-tracing/README.md): one trace across Dapr and
+   non-Dapr services.
+7. [What the sidecar costs](demos/7-sidecar-cost/README.md): the latency and resources the
+   sidecar adds.
