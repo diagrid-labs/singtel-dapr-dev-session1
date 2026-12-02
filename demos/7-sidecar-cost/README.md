@@ -1,7 +1,7 @@
 # 7. What the sidecar costs
 
 A call through Dapr passes through two sidecars, the caller's and the target's. On a
-laptop that adds about 0.1 ms at p50 and under 1 ms at p99. In the published Dapr 1.19
+laptop that adds a few tenths of a millisecond at p50 and about 1 ms at p99. In the published Dapr 1.19
 benchmark on AKS, a full round trip through both sidecars takes about 1.9 ms at p90 and
 2.7 ms at p99.
 
@@ -17,8 +17,17 @@ python3 scripts/hop-benchmark.py
 2,000 times directly and 2,000 times through the sidecars, and prints the p50, p90 and p99
 of each and the difference.
 
-To see where the time goes, open this Zipkin search, click **Run Query** and sort by
-**Start Time**:
+The numbers vary from run to run and machine to machine.
+
+To see where the time goes, make one call each way:
+
+```bash
+curl -s localhost:8081/actuator/health
+curl -s localhost:3502/v1.0/invoke/party-registry/method/actuator/health
+```
+
+Then open this Zipkin search, click **Run Query** and sort by **Start Time**. The two newest
+traces are those calls (Spring sends its spans a few seconds after the call):
 
 ```
 http://localhost:9411/zipkin/?serviceName=party-registry&spanName=http%20get%20%2Factuator%2Fhealth
