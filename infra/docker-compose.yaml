@@ -1,0 +1,31 @@
+# Everything the example needs besides the Dapr apps
+# (`dapr init` already gives us Redis, Zipkin, placement and scheduler).
+# All local containers: no cloud accounts or services needed.
+services:
+  # Stand-in for the Apigee token endpoint. Issues a JWT for any client_credentials request.
+  mock-oauth2:
+    image: ghcr.io/navikt/mock-oauth2-server:2.1.10
+    ports: ["8090:8080"]
+
+  # Stand-in for the internal IAM API behind Apigee (creates login identities).
+  # Returns 401 unless an Authorization: Bearer header is present.
+  identity-api:
+    image: wiremock/wiremock:3.9.1
+    ports: ["8091:8080"]
+    volumes: ["./wiremock:/home/wiremock"]
+
+  # Single-node Kafka (KRaft) for the Kafka pub/sub profile.
+  kafka:
+    image: apache/kafka:3.8.0
+    ports: ["9092:9092"]
+
+  # An older CRM without a Dapr sidecar, which party-registry syncs new customers to.
+  # It runs the jar from `mvn package`, so build before starting compose.
+  legacy-crm:
+    image: eclipse-temurin:17-jre
+    ports: ["8083:8083"]
+    volumes: ["../legacy-crm/target:/app:ro"]
+    command: ["java", "-jar", "/app/legacy-crm-0.1.0.jar"]
+    environment:
+      MANAGEMENT_ZIPKIN_TRACING_ENDPOINT: http://host.docker.internal:9411/api/v2/spans
+    extra_hosts: ["host.docker.internal:host-gateway"]

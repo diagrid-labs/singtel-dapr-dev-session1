@@ -1,0 +1,30 @@
+# `dapr run -f .` starts all three Spring apps, each with its own sidecar.
+# Build first: mvn -q -DskipTests package
+# Profile: kafka pub/sub. Same apps, same code; only the component directory differs.
+version: 1
+common:
+  resourcesPaths:
+    - ./resources/common
+    - ./resources/kafka
+  configFilePath: ./config/default.yaml
+  logLevel: info
+apps:
+  - appID: party-api
+    appDirPath: ./party-api
+    appPort: 8080
+    daprHTTPPort: 3500
+    daprGRPCPort: 50001
+    # Fixed so the resilience lab page can read the sidecar's resiliency counters.
+    metricsPort: 9095
+    configFilePath: ../config/party-api.yaml
+    command: ["java", "-jar", "target/party-api-0.1.0.jar"]
+  - appID: party-registry
+    appDirPath: ./party-registry
+    appPort: 8081
+    daprHTTPPort: 3501
+    command: ["java", "-jar", "target/party-registry-0.1.0.jar"]
+  - appID: notification
+    appDirPath: ./notification
+    appPort: 8082
+    daprHTTPPort: 3502
+    command: ["java", "-jar", "target/notification-0.1.0.jar"]

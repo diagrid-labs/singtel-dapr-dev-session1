@@ -1,0 +1,19 @@
+# Profile: kafka. Same component name, so no app changes when switching.
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: party-pubsub
+spec:
+  type: pubsub.kafka
+  version: v1
+  metadata:
+    - name: brokers
+      value: localhost:9092
+    - name: authType
+      value: none
+    - name: consumerGroup
+      value: "{appID}"
+    # A new consumer group starts from the beginning of the topic instead of skipping
+    # events published before it first joined (the default is "newest").
+    - name: initialOffset
+      value: oldest

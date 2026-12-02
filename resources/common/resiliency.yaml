@@ -1,0 +1,29 @@
+# Replaces Resilience4j config for calls to party-registry. Note: maxRetries must be
+# set; leaving it out means "retry forever".
+apiVersion: dapr.io/v1alpha1
+kind: Resiliency
+metadata:
+  name: party-api-resiliency
+scopes:
+  - party-api
+spec:
+  policies:
+    timeouts:
+      downstream: 2s
+    retries:
+      threeTimes:
+        policy: constant
+        duration: 500ms
+        maxRetries: 3
+    circuitBreakers:
+      registryCB:
+        maxRequests: 1
+        interval: 0s
+        timeout: 15s
+        trip: consecutiveFailures >= 5
+  targets:
+    apps:
+      party-registry:
+        timeout: downstream
+        retry: threeTimes
+        circuitBreaker: registryCB

@@ -1,0 +1,13 @@
+server:
+  port: 8083
+spring:
+  application:
+    name: legacy-crm
+management:
+  tracing:
+    sampling:
+      probability: 1.0
+  zipkin:
+    tracing:
+      # The Zipkin container that `dapr init` starts. Overridden in docker-compose.yaml.
+      endpoint: http://localhost:9411/api/v2/spans

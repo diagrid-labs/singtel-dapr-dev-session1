@@ -1,0 +1,10 @@
+# Internal IAM API, fronted by Apigee in real life, and not a Dapr app. Apps call it
+# through the sidecar exactly like a Dapr app: /v1.0/invoke/identity-api/method/...
+apiVersion: dapr.io/v1alpha1
+kind: HTTPEndpoint
+metadata:
+  name: identity-api
+spec:
+  baseUrl: http://localhost:8091
+scopes:
+  - party-api

@@ -1,0 +1,5 @@
+target/
+.dapr/
+*.log
+.idea/
+nr.db*

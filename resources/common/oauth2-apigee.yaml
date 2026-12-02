@@ -1,0 +1,28 @@
+# Acquires an OAuth2 client-credentials token and attaches it to every outbound
+# call the app makes through its sidecar. Same job as a hand-written OAuth2 client for an API gateway.
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: oauth2-apigee
+spec:
+  type: middleware.http.oauth2clientcredentials
+  version: v1
+  metadata:
+    - name: clientId
+      secretKeyRef:
+        name: apigee-client-id
+        key: apigee-client-id
+    - name: clientSecret
+      secretKeyRef:
+        name: apigee-client-secret
+        key: apigee-client-secret
+    - name: scopes
+      value: "identity"
+    - name: tokenURL
+      value: "http://localhost:8090/default/token"
+    - name: headerName
+      value: "Authorization"
+auth:
+  secretStore: localsecrets
+scopes:
+  - party-api

@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chaos Lab</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1b1f24; --muted:#5d6670; --line:#e3e6ea; --accent:#0e7c66;
+          --ok:#1a7f37; --bad:#c62828; --warn:#9a6700; --mono:ui-monospace, SFMono-Regular, Menlo, monospace; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui, -apple-system, Segoe UI, sans-serif; }
+  main { max-width:1100px; margin:0 auto; padding:28px 16px 48px; }
+  h1 { font-size:24px; margin:0 0 4px; }
+  .lead { color:var(--muted); margin:0 0 22px; max-width:760px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px 20px; margin-bottom:16px; }
+  .head { display:flex; gap:16px; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; }
+  h2 { font-size:18px; margin:0 0 4px; }
+  .what { color:var(--muted); margin:0; max-width:700px; }
+  .policy { font-family:var(--mono); font-size:12.5px; color:var(--accent); margin-top:6px; }
+  button { background:var(--accent); color:#fff; border:0; border-radius:8px; padding:10px 18px; font-size:15px;
+           font-weight:600; cursor:pointer; white-space:nowrap; }
+  button:disabled { opacity:.55; cursor:wait; }
+  .status { margin-top:12px; color:var(--muted); font-style:italic; }
+  .result { display:none; margin-top:14px; display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:12px; }
+  .result:empty { display:none; }
+  .box { border:1px solid var(--line); border-radius:8px; padding:10px 12px; }
+  .box h3 { font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin:0 0 6px; }
+  .box.wide { grid-column:1 / -1; }
+  .big { font-size:22px; font-weight:700; }
+  .ok { color:var(--ok); } .bad { color:var(--bad); } .warn { color:var(--warn); }
+  ul { margin:0; padding-left:18px; }
+  li { margin:2px 0; }
+  .t { font-family:var(--mono); font-size:12.5px; color:var(--muted); }
+  .log { font-family:var(--mono); font-size:12.5px; white-space:pre-wrap; word-break:break-word; margin:0; }
+  .verdict { grid-column:1 / -1; background:#eef7f4; border:1px solid #cfe7df; border-radius:8px; padding:10px 12px; font-weight:600; }
+  ol.ran { margin:0; padding-left:20px; } ol.ran li { margin:4px 0; }
+  .live { display:inline-block; width:9px; height:9px; border-radius:50%; background:var(--bad); margin-right:8px;
+          animation: blink 1s infinite; vertical-align:middle; }
+  @keyframes blink { 50% { opacity:.2; } }
+  .verdict.running { background:#fff8e6; border-color:#f0dca8; }
+  .hint { color:var(--muted); font-size:13px; margin-top:8px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Chaos Lab</h1>
+  <p class="lead">Each button breaks <b>party-registry</b>, calls it through party-api's sidecar, then fixes it.
+    The Java code has no retry or circuit-breaker logic: the sidecar applies <code>resiliency.yaml</code>.</p>
+
+  <section class="card" id="retry">
+    <div class="head">
+      <div>
+        <h2>1 · Retry: party-registry fails twice</h2>
+        <p class="what">One call goes in. The sidecar retries until it works.</p>
+      </div>
+      <button data-run="retry">Fail 2 calls</button>
+    </div>
+    <div class="status"></div>
+    <div class="result"></div>
+  </section>
+
+  <section class="card" id="breaker">
+    <div class="head">
+      <div>
+        <h2>2 · Circuit breaker: party-registry is down</h2>
+        <p class="what">Five calls go in. After 5 failures the sidecar stops calling it for 15 seconds. About 20 seconds.</p>
+      </div>
+      <button data-run="breaker">Take it down</button>
+    </div>
+    <div class="status"></div>
+    <div class="result"></div>
+  </section>
+
+  <p class="hint">See what the sidecar did in the Diagrid Dev Dashboard: <b>Logs → party-api</b>, search
+    <code>processing operation</code> or <code>Circuit breaker</code>.</p>
+</main>
+
+<script>
+const esc = s => String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const secs = ms => (ms / 1000).toFixed(ms < 1000 ? 3 : 1) + 's';
+const cls = code => code < 300 ? 'ok' : 'bad';
+
+function render(card, data, verdict, running) {
+  const caller = !data.caller.length ? `<li class="t">${running ? 'waiting for the sidecar to answer…' : ''}</li>` : data.caller.map((c, i) =>
+    `<li><span class="${cls(c.status)}"><b>${c.status}</b></span> in ${secs(c.ms)}` +
+    (data.caller.length > 1 ? ` <span class="t">call ${i + 1}</span>` : '') +
+    (c.breakerOpen ? ` <span class="warn">circuit breaker is open</span>` : '') + `</li>`).join('');
+  const reg = data.registry.length
+    ? data.registry.map(r => `<li><span class="t">+${secs(r.at)}</span> ${esc(r.result)}</li>`).join('')
+    : `<li class="warn">${running ? 'nothing yet' : 'nothing: the sidecar didn\'t call it'}</li>`;
+  const did = [];
+  for (const cmd of data.did) {
+    const last = did[did.length - 1];
+    if (last && last.cmd === cmd) last.n++; else did.push({ cmd, n: 1 });
+  }
+  const what = cmd => cmd.includes('chaos?') ? 'Cause the trouble'
+    : cmd.includes('/chaos') ? 'Put it back' : "Call party-registry through party-api's sidecar";
+  const ran = did.map(d => `<li>${what(d.cmd)}${d.n > 1 ? ` (${d.n} times)` : ''}<br><code class="t">${esc(d.cmd)}</code></li>`).join('');
+  card.querySelector('.result').innerHTML = `
+    <div class="verdict${running ? ' running' : ''}">${running ? '<span class="live"></span>' : ''}${verdict}</div>
+    <div class="box"><h3>What the caller got</h3><ul>${caller}</ul></div>
+    <div class="box"><h3>What reached party-registry (${data.registry.length})</h3><ul>${reg}</ul></div>
+    <details class="box wide"><summary>What the button did</summary><ol class="ran">${ran}</ol></details>`;
+}
+
+// While a run is in progress, show what it has done so far: every call as it reaches
+// party-registry, what the caller got back, and the sidecar's log lines.
+function follow(card, since, merge) {
+  let stopped = false;
+  (async function loop() {
+    while (!stopped) {
+      try {
+        const r = await fetch('/lab/live');
+        const d = r.ok ? await r.json() : null;
+        if (!stopped && d && d.start >= since) {
+          render(card, merge ? merge(d) : d, 'Running: calls appear here as they happen…', true);
+        }
+      } catch (e) { /* next poll */ }
+      await new Promise(res => setTimeout(res, 400));
+    }
+  })();
+  return () => { stopped = true; };
+}
+
+function combine(trip, rec) {
+  const shift = rec.start - trip.start;
+  return {
+    start: trip.start,
+    did: [...trip.did, ...rec.did],
+    caller: [...trip.caller, ...rec.caller],
+    registry: [...trip.registry, ...rec.registry.map(r => ({ ...r, at: r.at + shift }))],
+    retriesFired: rec.breaker === undefined ? undefined : trip.retriesFired + rec.retriesFired,
+    timeoutsFired: rec.breaker === undefined ? undefined : trip.timeoutsFired + rec.timeoutsFired,
+    breaker: rec.breaker,
+    sidecarLog: [...trip.sidecarLog, ...rec.sidecarLog],
+  };
+}
+
+async function post(path, card, merge) {
+  const stop = follow(card, Date.now() - 1000, merge);
+  try {
+    const r = await fetch('/lab/' + path, { method: 'POST' });
+    if (!r.ok) throw new Error(path + ': HTTP ' + r.status);
+    return await r.json();
+  } finally {
+    stop();
+  }
+}
+
+const scenarios = {
+  async retry(card, say) {
+    say('party-registry will fail its next 2 calls. Sending one call…');
+    const d = await post('retry', card);
+    const c = d.caller[0];
+    render(card, d, `The caller got ${c.status}. The sidecar retried ${d.registry.length - 1} times.`);
+  },
+  async breaker(card, say) {
+    say('party-registry is down. Sending 5 calls…');
+    const trip = await post('breaker/trip', card);
+    const fast = trip.caller.filter(c => c.breakerOpen && c.ms < 100).length;
+    render(card, trip, `Breaker open: the last ${fast} calls failed at once, without reaching party-registry.`);
+    for (let s = 16; s > 0; s--) {
+      say(`party-registry is back. The breaker waits 15s before trying again: ${s}s…`);
+      await new Promise(r => setTimeout(r, 1000));
+    }
+    say('Sending one call to test the breaker…');
+    const rec = await post('breaker/recover', card, d => combine(trip, d));
+    const c = rec.caller[0];
+    const both = combine(trip, rec);
+    render(card, both, `The breaker opened and ${fast} calls failed at once. After 15 seconds it let one call through ` +
+      `(${c.status}) and closed.`);
+  },
+};
+
+document.querySelectorAll('button[data-run]').forEach(btn => btn.addEventListener('click', async () => {
+  const card = btn.closest('.card');
+  const status = card.querySelector('.status');
+  const say = t => { status.textContent = t; };
+  document.querySelectorAll('button[data-run]').forEach(b => b.disabled = true);
+  card.querySelector('.result').innerHTML = '';
+  try {
+    await scenarios[btn.dataset.run](card, say);
+    say('');
+  } catch (e) {
+    say('Failed: ' + e.message + '. Is the stack running (dapr run -f dapr.yaml)?');
+  } finally {
+    document.querySelectorAll('button[data-run]').forEach(b => b.disabled = false);
+  }
+}));
+</script>
+</body>
+</html>

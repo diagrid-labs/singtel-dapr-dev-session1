@@ -1,0 +1,17 @@
+server:
+  port: 8080
+spring:
+  application:
+    name: party-api
+dapr:
+  http:
+    # `dapr run` sets DAPR_HTTP_PORT for the app.
+    endpoint: http://localhost:${DAPR_HTTP_PORT:3500}
+management:
+  tracing:
+    sampling:
+      probability: 1.0
+  zipkin:
+    tracing:
+      # The Zipkin container that `dapr init` starts.
+      endpoint: http://localhost:9411/api/v2/spans

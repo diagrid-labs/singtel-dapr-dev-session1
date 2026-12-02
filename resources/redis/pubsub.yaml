@@ -1,0 +1,11 @@
+# Profile: redis (laptop default, from `dapr init`).
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: party-pubsub
+spec:
+  type: pubsub.redis
+  version: v1
+  metadata:
+    - name: redisHost
+      value: localhost:6379

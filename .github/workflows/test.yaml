@@ -1,0 +1,23 @@
+# Runs the Dapr integration test in CI. The runner needs Docker and Java, nothing else:
+# Testcontainers starts a Dapr sidecar for the test and removes it afterwards.
+# No `dapr init`, no Dapr CLI, no running services.
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+      - name: Run the Dapr integration test
+        run: mvn -B -pl notification test

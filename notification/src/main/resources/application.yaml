@@ -1,0 +1,13 @@
+server:
+  port: 8082
+spring:
+  application:
+    name: notification
+management:
+  tracing:
+    sampling:
+      probability: 1.0
+  zipkin:
+    tracing:
+      # The Zipkin container that `dapr init` starts.
+      endpoint: http://localhost:9411/api/v2/spans
