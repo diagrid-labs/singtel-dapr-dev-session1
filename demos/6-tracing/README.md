@@ -10,7 +10,10 @@ Each sidecar records a span for every call it handles and passes the trace ID on
 starter. Both send to Zipkin, and the shared trace ID joins them into one trace.
 
 A service without a sidecar joins the same trace if it is already instrumented and passes
-`traceparent` on. Here, `legacy-crm` isn't on Dapr but uses Spring Boot tracing:
+`traceparent` on. Here, `legacy-crm` isn't on Dapr but uses Spring Boot tracing.
+`party-registry` reaches it through its sidecar using an HTTPEndpoint,
+[`legacy-crm-endpoint.yaml`](../../resources/common/legacy-crm-endpoint.yaml), which maps the
+name `legacy-crm` to its URL:
 
 ![party-api calls party-registry sidecar to sidecar; party-registry's sidecar then calls legacy-crm, which is not on Dapr but has Spring Boot tracing. All of it is one trace.](../../docs/tracing-paths.png)
 

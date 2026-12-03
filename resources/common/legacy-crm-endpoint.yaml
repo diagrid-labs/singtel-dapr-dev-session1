@@ -1,5 +1,5 @@
-# An older CRM that isn't a Dapr app. party-registry syncs new customers to it through its
-# own sidecar: /v1.0/invoke/legacy-crm/method/...
+# An older CRM that isn't a Dapr app. party-registry syncs new customers to it through
+# party-registry's sidecar: /v1.0/invoke/legacy-crm/method/...
 apiVersion: dapr.io/v1alpha1
 kind: HTTPEndpoint
 metadata:

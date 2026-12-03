@@ -6,6 +6,10 @@ call. The client secret comes from a secret store.
 
 ## How it works
 
+`identity-api` isn't a Dapr app. [`identity-endpoint.yaml`](../../resources/common/identity-endpoint.yaml)
+is an HTTPEndpoint that maps the name `identity-api` to its URL, so `party-api` calls it
+through its sidecar like any other app, and the sidecar's middleware applies to the call.
+
 The [`oauth2-apigee`](../../resources/common/oauth2-apigee.yaml) component is an HTTP
 middleware. [`config/party-api.yaml`](../../config/party-api.yaml) puts it in
 `party-api`'s sidecar pipeline, which every call from the app goes through before it

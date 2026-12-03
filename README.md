@@ -40,6 +40,9 @@ the broker and secrets are YAML in [`resources/`](resources).
 - **App ID.** Apps find each other by name, such as `party-registry`, not host and port.
 - **Components.** YAML files that say which technology does the work, such as Redis or
   Kafka for pub/sub. Change the YAML and the code stays the same.
+- **HTTP endpoints.** A name for a service that isn't on Dapr, mapped to its URL in YAML.
+  Apps call it through their sidecar like any Dapr app, so it gets the same middleware,
+  tracing and resiliency. This is how Dapr apps reach services that haven't moved yet.
 
 | You want to... | The app calls its sidecar at... | Configured in |
 |---|---|---|
