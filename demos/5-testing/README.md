@@ -32,8 +32,12 @@ public DaprContainer daprContainer() {
 - A Kafka or RabbitMQ container can be added as another bean and wired in as the pub/sub
   component.
 
-[`IndividualEventTest.java`](../../notification/src/test/java/com/singtel/demo/notification/IndividualEventTest.java)
-publishes a TMF632 event through the sidecar and checks the controller received it.
+**What the test checks.** [`IndividualEventTest.java`](../../notification/src/test/java/com/singtel/demo/notification/IndividualEventTest.java)
+starts the `notification` app and the sidecar, publishes an `IndividualCreateEvent` through
+the sidecar, and checks that the app's controller received it. Everything on that path is
+the same as in production: the Dapr client, the sidecar, the subscription routing and the
+app's HTTP handler. Only the broker is replaced, by an in-memory one. If the subscription,
+the route or the event handling were wrong, the test would fail.
 
 ## Try it
 
